@@ -2631,14 +2631,26 @@ VerticalWordPlacement applyVerticalWordDraw(
     if ( word->flags & LTEXT_WORD_IS_TCY ) {
         // TCY (tate-chu-yoko): draw text horizontally within vertical column.
         // The span occupies 1 em of column depth; set its glyphs left-to-right
-        // and centre the run in the column.  Do not stretch glyph bitmaps to
-        // force them into the slot: that distorts half-width numerals both
-        // horizontally and vertically.
+        // and centre the run in the column.  As in print, a wider run keeps its
+        // natural width while it stays a quarter em clear of the neighbouring
+        // columns' glyphs; past that it is compressed horizontally only (CSS
+        // Writing Modes 3, 9.1.3), never below Chromium's limit of 1.1 em, and
+        // to 1 em when a side line is drawn.
         int em = font->getSize();
         int clamped_x = vertClampForward((int)word->x, state.vert_min_next_x);
         int tcy_run_width = (int)font->getTextWidth(
                 srcline->t.text + word->t.start, (int)word->t.len,
                 srcline->lang_cfg);
+        bool tcy_side_line = (drawFlags & (LFNT_DRAW_UNDERLINE | LFNT_DRAW_OVERLINE)) != 0;
+        int tcy_max_width = tcy_side_line ? em : em * 11 / 10;
+        int tcy_room = 2 * frmline->height - em - em / 2;
+        if ( !tcy_side_line && tcy_room > tcy_max_width )
+            tcy_max_width = tcy_room;
+        if ( tcy_run_width > tcy_max_width ) {
+            placement.scale_x = (int)(((lInt64)tcy_max_width << 16) / tcy_run_width);
+            tcy_run_width = tcy_max_width;
+            drawFlags |= LFNT_HINT_SCALE_X;
+        }
         int em_x = line_x - frmline->height + (frmline->height - em) / 2;
         placement.x = em_x + (em - tcy_run_width) / 2;
         int y_slot_start = y + frmline->x + clamped_x;
