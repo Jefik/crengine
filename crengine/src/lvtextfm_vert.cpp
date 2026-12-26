@@ -492,13 +492,18 @@ bool isVerticalRotatedWord( LVFormatter * fmt, formatted_word_t * word ) {
             (word->flags & LTEXT_WORD_IS_TCY) != 0).rotated;
 }
 
+// Non-CJK text (sideways words and TCY) is LuaTeX-ja's class [100]: it takes
+// the JFM glue of body CJK, so nothing after an opening bracket or before a
+// closing one, and the half-em blank of 、。」 and before 「 is kept.
 static JLReqVertGlueSpec getVerticalBoundaryGlue(bool prev_cjk, JLReqVertClass prev,
         bool curr_cjk, JLReqVertClass curr) {
     if ( prev_cjk && curr_cjk )
         return getJLReqVertGlueSpec(prev, curr);
     JLReqVertGlueSpec spec;
-    if ( prev_cjk != curr_cjk )
-        spec.base_eighths = 2; // fixed xkanjiskip = .25em
+    if ( prev_cjk )
+        spec.base_eighths = getJLReqCjkToNonCjkEighths(prev);
+    else if ( curr_cjk )
+        spec.base_eighths = getJLReqNonCjkToCjkEighths(curr);
     return spec;
 }
 
