@@ -481,6 +481,17 @@ static VertTextTraits getVerticalTextTraits(const lChar32 * text, int len,
     return traits;
 }
 
+bool isVerticalRotatedWord( LVFormatter * fmt, formatted_word_t * word ) {
+    if ( (int)word->src_text_index >= fmt->m_pbuffer->srctextlen || word->t.len == 0 )
+        return false;
+    src_text_fragment_t * src = &fmt->m_pbuffer->srctext[word->src_text_index];
+    if ( (src->flags & LTEXT_SRC_IS_OBJECT) || !src->t.text )
+        return false;
+    return getVerticalTextTraits(src->t.text + word->t.start, (int)word->t.len,
+            (word->flags & (LTEXT_WORD_IS_CJK | LTEXT_WORD_IS_FLEXIBLE_WIDTH_CJK)) != 0,
+            (word->flags & LTEXT_WORD_IS_TCY) != 0).rotated;
+}
+
 static JLReqVertGlueSpec getVerticalBoundaryGlue(bool prev_cjk, JLReqVertClass prev,
         bool curr_cjk, JLReqVertClass curr) {
     if ( prev_cjk && curr_cjk )
